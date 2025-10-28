@@ -1,0 +1,130 @@
+import { AuthManager } from './authManager.js';
+
+
+function iniciarCarrusel() {
+    const slides = document.querySelectorAll(".slide");
+    let index = 0;
+
+    function showSlide(n) {
+        slides.forEach(slide => {
+            slide.style.opacity = "0";
+        });
+        if (slides[n]) {
+            slides[n].style.opacity = "1";
+        }
+    }
+
+    function changeSlide() {
+        index = (index + 1) % slides.length;
+        showSlide(index);
+    }
+
+    showSlide(index);
+    if (slides.length > 0) {
+        setInterval(changeSlide, 2500);
+    }
+}
+
+window.togglePassword = function () {
+    const passwordInput = document.getElementById('password');
+    const eyeOpenIcon = document.getElementById('eye-open');
+    const eyeClosedIcon = document.getElementById('eye-closed');
+
+    if (passwordInput && eyeOpenIcon && eyeClosedIcon) {
+        if (passwordInput.type === 'password') {
+            passwordInput.type = 'text';
+            eyeOpenIcon.style.display = 'none';
+            eyeClosedIcon.style.display = 'block';
+        } else {
+            passwordInput.type = 'password';
+            eyeOpenIcon.style.display = 'block';
+            eyeClosedIcon.style.display = 'none';
+        }
+    }
+};
+
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    iniciarCarrusel();
+    const authManager = new AuthManager();
+
+    document.querySelector(".register-form").addEventListener("submit", async function (event) {
+        event.preventDefault();
+
+        const primer_nombre = document.querySelector("#nombre")?.value.trim();
+        const segundo_nombre = document.querySelector("#segundo-nombre")?.value.trim() || null;
+        const apellido_paterno = document.querySelector("#apellido-paterno")?.value.trim();
+        const apellido_materno = document.querySelector("#apellido-materno")?.value.trim();
+        const ci = document.querySelector("#ci")?.value.trim();
+        const celular = document.querySelector("#celular")?.value.trim();
+        const email = document.querySelector("#email")?.value.trim();
+        const password = document.querySelector("#password")?.value.trim();
+
+        const soloLetras = /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/;
+        const soloNumeros = /^[0-9]+$/;
+        const correoGmail = /^[a-zA-Z0-9._%+-]+@gmail\.com$/;
+        const passwordSegura = /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
+
+        if (!primer_nombre || !apellido_paterno || !apellido_materno || !ci || !celular || !email || !password) {
+            alert("⚠️ Todos los campos obligatorios deben ser llenados."); return;
+        }
+        if (!soloLetras.test(primer_nombre)) {
+            alert("⚠️ El primer nombre solo puede contener letras."); return;
+        }
+        if (segundo_nombre && !soloLetras.test(segundo_nombre)) {
+            alert("⚠️ El segundo nombre solo puede contener letras."); return;
+        }
+        if (!soloLetras.test(apellido_paterno) || !soloLetras.test(apellido_materno)) {
+            alert("⚠️ Los apellidos solo pueden contener letras."); return;
+        }
+        if (!soloNumeros.test(ci) || ci.length !== 7) {
+            alert("⚠️ El C.I. debe contener exactamente 7 dígitos."); return;
+        }
+        if (!soloNumeros.test(celular) || celular.length !== 8) {
+            alert("⚠️ El celular debe contener exactamente 8 dígitos."); return;
+        }
+        if (!correoGmail.test(email)) {
+            alert("⚠️ Debes ingresar un correo válido de @gmail.com."); return;
+        }
+        if (!passwordSegura.test(password)) {
+            alert("⚠️ La contraseña debe tener al menos 8 caracteres, incluir una mayúscula, un número y un carácter especial (@$!%*?&)."); return;
+        }
+
+        const nuevoUsuarioData = {
+            primer_nombre,
+            segundo_nombre,
+            apellido_paterno,
+            apellido_materno,
+            ci,
+            celular,
+            correo_electronico: email,
+            contrasena: password,
+        };
+
+        const result = await authManager.crearUsuario(nuevoUsuarioData);
+
+        if (!result.success) {
+            console.error("Error de registro:", result.error);
+            alert(`⚠️ Hubo un error en el registro: ${result.error}`);
+            return;
+        }
+
+        localStorage.setItem("usuarioEmail", email);
+
+        if (result.message) {
+            alert(`✅ Registro exitoso. ${result.message}`);
+            window.location.href = "inicio_sesion.html";
+        } else {
+            alert("✅ Registro exitoso. ¡Bienvenido!");
+            window.location.href = "index.html";
+        }
+    });
+
+    const cancelButton = document.querySelector(".cancel-btn");
+    if (cancelButton) {
+        cancelButton.addEventListener("click", function () {
+            window.location.href = "inicio_sesion.html";
+        });
+    }
+});
